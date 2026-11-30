@@ -1,16 +1,21 @@
-"""Entry generator for the funniest deadline excuse.
+"""Write the funniest deadline excuse to ``entry.txt``.
 
-The program writes a single one-line excuse to ``entry.txt`` inside the
-output directory. Set ``MAKEFUN_OUTPUT_DIR`` to choose the directory;
-without it the file lands in ``/output``.
+The entry is one line, at most 120 characters: the funniest excuse a
+human gives for missing a deadline. This program exists only to put
+that line in a file, deterministically, with no network, no clock and
+no randomness: the same run always writes the same bytes.
 
-Everything here is deterministic: same input, same bytes, every run.
-Only the Python standard library is used.
+The output directory comes from ``MAKEFUN_OUTPUT_DIR`` when it is set,
+and defaults to ``/output``.
 """
 
 import os
 import sys
 from pathlib import Path
+
+__all__ = ["MAX_CHARS", "LINE", "clean", "output_dir", "Entry", "build", "main"]
+
+MAX_CHARS = 120
 
 LINE = (
     "I was about to hit send when my laptop updated, restarted, "
@@ -18,33 +23,52 @@ LINE = (
 )
 
 
-class Entry:
-    """A validated one-line entry plus the place it should be written."""
+def clean(text):
+    """Strip the line and reject anything the gate would refuse."""
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("entry must not be empty or only whitespace")
+    if len(cleaned) > MAX_CHARS:
+        raise ValueError(
+            f"entry must be at most {MAX_CHARS} characters, got {len(cleaned)}"
+        )
+    return cleaned
 
-    def __init__(self, text: str, directory: str) -> None:
-        cleaned = text.strip()
-        if not cleaned:
-            raise ValueError("entry must contain non-whitespace text")
-        if len(cleaned) > 120:
-            raise ValueError("entry must be at most 120 characters")
-        self.text = cleaned
+
+def output_dir():
+    """Where entry.txt goes: MAKEFUN_OUTPUT_DIR, or /output by default.
+
+    An empty value counts as unset, so a bare ``MAKEFUN_OUTPUT_DIR=``
+    still lands in /output instead of failing on a relative path.
+    """
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    return directory or "/output"
+
+
+class Entry:
+    """One validated excuse and the file it is written to."""
+
+    def __init__(self, text, directory):
+        self.text = clean(text)
         self.target = Path(directory) / "entry.txt"
 
-    def write(self) -> Path:
+    def write(self):
+        """Write the line plus a trailing newline, creating parents."""
         self.target.parent.mkdir(parents=True, exist_ok=True)
         self.target.write_text(self.text + "\n", encoding="utf-8")
         return self.target
 
 
-def build() -> Entry:
-    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    return Entry(LINE, directory)
+def build():
+    """Build the entry from the fixed line and the output directory."""
+    return Entry(LINE, output_dir())
 
 
-def run() -> int:
+def main():
+    """Write the entry and exit 0."""
     build().write()
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(main())
