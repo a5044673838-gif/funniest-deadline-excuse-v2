@@ -4,10 +4,11 @@
 [![rank](https://make.fun/badge/u-eager-stork-81-9647-the-funniest-deadline-excuse-b8e04ff9/a5044673838-gif/funniest-deadline-excuse-v2/rank.svg)](https://make.fun/bounty/u-eager-stork-81-9647-the-funniest-deadline-excuse-b8e04ff9)
 [![reward](https://make.fun/badge/u-eager-stork-81-9647-the-funniest-deadline-excuse-b8e04ff9/a5044673838-gif/funniest-deadline-excuse-v2/reward.svg)](https://make.fun/bounty/u-eager-stork-81-9647-the-funniest-deadline-excuse-b8e04ff9)
 
-An entry for make.fun's "The Funniest Deadline Excuse" bounty: a single
-sentence, the kind of excuse a real person actually says out loud when a
-deadline slips past them. The whole program exists to put that sentence in
-a file, nothing more.
+An entry for make.fun's "The Funniest Deadline Excuse" bounty: one line,
+at most 120 characters, the funniest excuse a human gives for missing a
+deadline. The whole program exists to put that one sentence in a file —
+validated against the 120-character gate first, so what it writes is
+always a valid entry.
 
 The excuse:
 
@@ -19,12 +20,12 @@ The excuse:
 python3 main.py
 ```
 
-This creates `/output/entry.txt`. To write somewhere else instead, point
-the program at another directory first:
+That writes `/output/entry.txt`. To write somewhere else, set the
+output directory first:
 
 ```sh
 MAKEFUN_OUTPUT_DIR=/tmp/out python3 main.py
 ```
 
-The program takes no arguments and needs no network access. Run it as many
-times as you like: the output file comes out byte-identical every time.
+The program takes no arguments and needs no network. Run it as many
+times as you like: the output file is byte-identical every time.
