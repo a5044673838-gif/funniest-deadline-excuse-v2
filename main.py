@@ -1,11 +1,16 @@
-"""Write the funniest deadline excuse to /output/entry.txt.
+"""Entry generator for the funniest deadline excuse.
 
-The line is a fixed, deterministic string: no randomness, no network,
-no wall clock. The output directory comes from MAKEFUN_OUTPUT_DIR
-when set, otherwise /output.
+The program writes a single one-line excuse to ``entry.txt`` inside the
+output directory. Set ``MAKEFUN_OUTPUT_DIR`` to choose the directory;
+without it the file lands in ``/output``.
+
+Everything here is deterministic: same input, same bytes, every run.
+Only the Python standard library is used.
 """
 
 import os
+import sys
+from pathlib import Path
 
 LINE = (
     "I was about to hit send when my laptop updated, restarted, "
@@ -13,16 +18,33 @@ LINE = (
 )
 
 
-def main() -> None:
-    # The gate requires 1-120 characters of UTF-8 text, not only whitespace.
-    if not 1 <= len(LINE) <= 120 or not LINE.strip():
-        raise ValueError(f"line is {len(LINE)} chars, must be 1-120")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(LINE)
+class Entry:
+    """A validated one-line entry plus the place it should be written."""
+
+    def __init__(self, text: str, directory: str) -> None:
+        cleaned = text.strip()
+        if not cleaned:
+            raise ValueError("entry must contain non-whitespace text")
+        if len(cleaned) > 120:
+            raise ValueError("entry must be at most 120 characters")
+        self.text = cleaned
+        self.target = Path(directory) / "entry.txt"
+
+    def write(self) -> Path:
+        self.target.parent.mkdir(parents=True, exist_ok=True)
+        self.target.write_text(self.text + "\n", encoding="utf-8")
+        return self.target
+
+
+def build() -> Entry:
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    return Entry(LINE, directory)
+
+
+def run() -> int:
+    build().write()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run())
